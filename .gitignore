@@ -1,0 +1,79 @@
+# ==================== 虚拟环境 ====================
+venv/
+.venv/
+env/
+__pyenv/
+
+# ==================== Python 缓存 ====================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# ==================== Python 构建产物 ====================
+*.egg-info/
+dist/
+build/
+eggs/
+.eggs/
+*.egg
+
+# ==================== 模型权重与检查点 ====================
+checkpoints/
+*.pth
+*.pt
+*.pth.tar
+*.ckpt
+
+# ==================== ONNX 模型（可选忽略） ====================
+python-service/models/*.onnx
+python-service/models/*.onnx.data
+
+# ==================== 数据集（大文件，不提交） ====================
+data/
+dir_train_raw/
+*.zip
+*.tar.gz
+*.tar
+dir_train.zip
+
+# ==================== Go 编译产物 ====================
+web-service/server.exe
+web-service/server
+*.test
+*.out
+
+# ==================== 临时文件 ====================
+web-service/uploads/
+*.tmp
+*.temp
+cache/
+.tmp/
+
+# ==================== IDE 配置 ====================
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# ==================== 系统文件 ====================
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# ==================== 日志文件 ====================
+*.log
+logs/
+
+# ==================== 环境变量 ====================
+.env
+.env.local
+.env.*
+
+# ==================== 其他 ====================
+*.bak
+*.backup
+*.old
+.python-version

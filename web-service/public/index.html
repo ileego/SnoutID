@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SnoutID - 狗鼻纹识别系统</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+        .status-bar {
+            background: white;
+            border-radius: 12px;
+            padding: 15px 20px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ccc;
+        }
+        .status-dot.online {
+            background: #4caf50;
+            box-shadow: 0 0 8px #4caf50;
+        }
+        .status-dot.offline {
+            background: #f44336;
+        }
+        .status-text {
+            font-weight: 500;
+            color: #333;
+        }
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .card h2 {
+            font-size: 1.5rem;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+        .upload-area {
+            border: 2px dashed #ddd;
+            border-radius: 8px;
+            padding: 30px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+        .upload-area:hover {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+        .upload-area.dragover {
+            border-color: #667eea;
+            background: #e8eaff;
+        }
+        .upload-area input {
+            display: none;
+        }
+        .upload-icon {
+            font-size: 3rem;
+            color: #ccc;
+            margin-bottom: 10px;
+        }
+        .upload-text {
+            color: #666;
+            font-size: 1rem;
+        }
+        .preview-container {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .preview-box {
+            flex: 1;
+            text-align: center;
+        }
+        .preview-box img {
+            width: 100%;
+            max-height: 200px;
+            object-fit: contain;
+            border-radius: 8px;
+            background: #f5f5f5;
+        }
+        .preview-label {
+            font-size: 0.9rem;
+            color: #666;
+            margin-top: 8px;
+        }
+        .controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .control-group label {
+            font-size: 0.9rem;
+            color: #666;
+        }
+        select, input[type="number"] {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 0.9rem;
+        }
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .btn-secondary {
+            background: #6c757d;
+        }
+        .result {
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 8px;
+            display: none;
+        }
+        .result.show {
+            display: block;
+        }
+        .result.success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .result.warning {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+        }
+        .result.error {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .result h3 {
+            margin-bottom: 10px;
+        }
+        .result-detail {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        .result-item {
+            text-align: center;
+        }
+        .result-item .value {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+        .result-item .label {
+            font-size: 0.85rem;
+            color: #666;
+        }
+        .similarity-bar {
+            width: 100%;
+            height: 30px;
+            background: #e0e0e0;
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 15px 0;
+            position: relative;
+        }
+        .similarity-fill {
+            height: 100%;
+            transition: width 0.5s ease;
+            border-radius: 15px;
+        }
+        .similarity-label {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #333;
+            font-weight: bold;
+            text-shadow: 1px 1px 2px rgba(255,255,255,0.8);
+        }
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            vertical-align: middle;
+            margin-right: 10px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .info-section {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            color: #666;
+        }
+        .info-section h4 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .info-section ul {
+            padding-left: 20px;
+        }
+        .info-section li {
+            margin-bottom: 5px;
+        }
+        .full-width {
+            grid-column: 1 / -1;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🐕 SnoutID</h1>
+            <p>基于深度学习的犬类鼻纹身份识别系统</p>
+        </div>
+
+        <div class="status-bar">
+            <div class="status-item">
+                <div id="apiStatus" class="status-dot offline"></div>
+                <span class="status-text">API服务: <span id="apiStatusText">检测中...</span></span>
+            </div>
+            <div class="status-item">
+                <div id="inferenceStatus" class="status-dot offline"></div>
+                <span class="status-text">推理服务: <span id="inferenceStatusText">检测中...</span></span>
+            </div>
+            <div class="status-item">
+                <span class="status-text">版本: v1.0.0</span>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="card">
+                <h2>📷 图片上传</h2>
+
+                <div class="upload-area" id="uploadArea1">
+                    <input type="file" id="image1" accept="image/*">
+                    <div class="upload-icon">📁</div>
+                    <div class="upload-text">点击或拖拽上传第一张鼻纹图片</div>
+                </div>
+
+                <div class="preview-container" id="previewContainer1" style="display: none;">
+                    <div class="preview-box">
+                        <img id="preview1" src="" alt="图片1预览">
+                        <div class="preview-label">图片1</div>
+                    </div>
+                </div>
+
+                <div class="upload-area" id="uploadArea2">
+                    <input type="file" id="image2" accept="image/*">
+                    <div class="upload-icon">📁</div>
+                    <div class="upload-text">点击或拖拽上传第二张鼻纹图片</div>
+                </div>
+
+                <div class="preview-container" id="previewContainer2" style="display: none;">
+                    <div class="preview-box">
+                        <img id="preview2" src="" alt="图片2预览">
+                        <div class="preview-label">图片2</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h2>⚙️ 参数配置</h2>
+
+                <div class="controls" style="margin-bottom: 20px;">
+                    <div class="control-group">
+                        <label>选择模型:</label>
+                        <select id="modelSelect">
+                            <option value="resnet50">ResNet50 (推荐)</option>
+                            <option value="mobilenet">MobileNetV3-Small</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="controls" style="margin-bottom: 20px;">
+                    <div class="control-group">
+                        <label>相似度阈值:</label>
+                        <input type="number" id="threshold" value="0.36" step="0.01" min="0" max="1">
+                    </div>
+                </div>
+
+                <div class="info-section">
+                    <h4>📊 阈值说明</h4>
+                    <ul>
+                        <li>推荐阈值: 0.36（基于FAR≈0.001）</li>
+                        <li>阈值越高: 误识率低，但可能漏判</li>
+                        <li>阈值越低: 召回率高，但可能误判</li>
+                    </ul>
+                </div>
+
+                <button class="btn" id="compareBtn" style="width: 100%; margin-top: 20px;" disabled>
+                    🔍 开始比对
+                </button>
+
+                <div class="result" id="result">
+                    <h3 id="resultTitle">比对结果</h3>
+                    <div class="similarity-bar">
+                        <div class="similarity-fill" id="similarityFill"></div>
+                        <div class="similarity-label" id="similarityLabel">0.00</div>
+                    </div>
+                    <div class="result-detail">
+                        <div class="result-item">
+                            <div class="value" id="similarityValue">-</div>
+                            <div class="label">相似度</div>
+                        </div>
+                        <div class="result-item">
+                            <div class="value" id="thresholdValue">-</div>
+                            <div class="label">阈值</div>
+                        </div>
+                        <div class="result-item">
+                            <div class="value" id="decisionValue">-</div>
+                            <div class="label">判断结果</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card full-width">
+                <h2>📈 性能指标</h2>
+                <div class="info-section">
+                    <h4>模型评估结果（验证集）</h4>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-top: 15px;">
+                        <div class="result-item">
+                            <div class="value" style="color: #4caf50;">0.9806</div>
+                            <div class="label">Ensemble AUC</div>
+                        </div>
+                        <div class="result-item">
+                            <div class="value" style="color: #2196f3;">0.9716</div>
+                            <div class="label">ResNet50 + TTA AUC</div>
+                        </div>
+                        <div class="result-item">
+                            <div class="value" style="color: #ff9800;">0.9727</div>
+                            <div class="label">MobileNet AUC</div>
+                        </div>
+                        <div class="result-item">
+                            <div class="value" style="color: #9c27b0;">0.7568</div>
+                            <div class="label">Ensemble TAR@FAR=0.001</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const apiBase = window.location.origin;
+        let image1File = null;
+        let image2File = null;
+
+        async function checkStatus() {
+            try {
+                const response = await fetch(apiBase + '/api/health');
+                const data = await response.json();
+
+                const apiDot = document.getElementById('apiStatus');
+                const inferenceDot = document.getElementById('inferenceStatus');
+                const apiText = document.getElementById('apiStatusText');
+                const inferenceText = document.getElementById('inferenceStatusText');
+
+                if (data.status === 'ok') {
+                    apiDot.className = 'status-dot online';
+                    apiText.textContent = '在线';
+
+                    if (data.inference && data.inference.connected) {
+                        inferenceDot.className = 'status-dot online';
+                        inferenceText.textContent = '在线';
+                    } else {
+                        inferenceDot.className = 'status-dot offline';
+                        inferenceText.textContent = '离线';
+                    }
+                }
+            } catch (e) {
+                document.getElementById('apiStatus').className = 'status-dot offline';
+                document.getElementById('apiStatusText').textContent = '离线';
+                document.getElementById('inferenceStatus').className = 'status-dot offline';
+                document.getElementById('inferenceStatusText').textContent = '离线';
+            }
+        }
+
+        function setupUpload(areaId, inputId, previewId, containerId, onFileSelect) {
+            const area = document.getElementById(areaId);
+            const input = document.getElementById(inputId);
+            const preview = document.getElementById(previewId);
+            const container = document.getElementById(containerId);
+
+            area.addEventListener('click', () => input.click());
+
+            area.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                area.classList.add('dragover');
+            });
+
+            area.addEventListener('dragleave', () => {
+                area.classList.remove('dragover');
+            });
+
+            area.addEventListener('drop', (e) => {
+                e.preventDefault();
+                area.classList.remove('dragover');
+                if (e.dataTransfer.files.length > 0) {
+                    handleFile(e.dataTransfer.files[0]);
+                }
+            });
+
+            input.addEventListener('change', (e) => {
+                if (e.target.files.length > 0) {
+                    handleFile(e.target.files[0]);
+                }
+            });
+
+            function handleFile(file) {
+                if (!file.type.startsWith('image/')) {
+                    alert('请上传图片文件');
+                    return;
+                }
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    preview.src = e.target.result;
+                    container.style.display = 'flex';
+                    onFileSelect(file);
+                    updateCompareButton();
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function updateCompareButton() {
+            const btn = document.getElementById('compareBtn');
+            btn.disabled = !(image1File && image2File);
+        }
+
+        async function compareImages() {
+            const btn = document.getElementById('compareBtn');
+            const resultDiv = document.getElementById('result');
+            const resultTitle = document.getElementById('resultTitle');
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loading"></span>比对中...';
+            resultDiv.className = 'result';
+            resultDiv.classList.remove('show');
+
+            const formData = new FormData();
+            formData.append('image1', image1File);
+            formData.append('image2', image2File);
+            formData.append('model', document.getElementById('modelSelect').value);
+            formData.append('threshold', document.getElementById('threshold').value);
+
+            try {
+                const response = await fetch(apiBase + '/api/compare-upload', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    resultDiv.className = 'result show ' + (data.is_same ? 'success' : 'warning');
+                    resultTitle.textContent = data.is_same ? '✅ 判定为同一只狗' : '❌ 判定为不同的狗';
+
+                    const similarity = data.similarity;
+                    const threshold = data.threshold;
+                    const percentage = Math.round(similarity * 100);
+
+                    const fill = document.getElementById('similarityFill');
+                    const label = document.getElementById('similarityLabel');
+                    fill.style.width = percentage + '%';
+                    fill.style.background = similarity >= threshold ? '#4caf50' : '#ff9800';
+                    label.textContent = similarity.toFixed(4);
+
+                    document.getElementById('similarityValue').textContent = similarity.toFixed(4);
+                    document.getElementById('thresholdValue').textContent = threshold.toFixed(2);
+                    document.getElementById('decisionValue').textContent = data.is_same ? '同一只' : '不同只';
+                } else {
+                    resultDiv.className = 'result show error';
+                    resultTitle.textContent = '❌ 比对失败';
+                    document.getElementById('similarityValue').textContent = '-';
+                    document.getElementById('thresholdValue').textContent = '-';
+                    document.getElementById('decisionValue').textContent = '-';
+                }
+            } catch (e) {
+                resultDiv.className = 'result show error';
+                resultTitle.textContent = '❌ 请求失败: ' + e.message;
+            }
+
+            btn.disabled = false;
+            btn.textContent = '🔍 开始比对';
+        }
+
+        setupUpload('uploadArea1', 'image1', 'preview1', 'previewContainer1', (file) => {
+            image1File = file;
+        });
+
+        setupUpload('uploadArea2', 'image2', 'preview2', 'previewContainer2', (file) => {
+            image2File = file;
+        });
+
+        document.getElementById('compareBtn').addEventListener('click', compareImages);
+
+        checkStatus();
+        setInterval(checkStatus, 5000);
+    </script>
+</body>
+</html>

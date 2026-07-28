@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SnoutID - 系统架构与调用图</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        h1 {
+            font-size: 2rem;
+            color: #1a1a2e;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 40px;
+            font-size: 1.1rem;
+        }
+        .section {
+            margin-bottom: 40px;
+        }
+        .section h2 {
+            font-size: 1.5rem;
+            color: #1a1a2e;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #667eea;
+        }
+        .diagram-container {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 30px;
+            overflow-x: auto;
+        }
+        /* 架构图样式 */
+        .architecture-diagram {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+        .layer {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .box {
+            padding: 20px 30px;
+            border-radius: 12px;
+            text-align: center;
+            min-width: 180px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+        .box:hover {
+            transform: translateY(-4px);
+        }
+        .box .title {
+            font-weight: bold;
+            font-size: 1.1rem;
+            margin-bottom: 8px;
+        }
+        .box .desc {
+            font-size: 0.85rem;
+            opacity: 0.8;
+        }
+        .box-frontend {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .box-go {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+        .box-python {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            color: #1a1a2e;
+        }
+        .box-model {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            color: #1a1a2e;
+        }
+        .arrow-down {
+            font-size: 2rem;
+            color: #667eea;
+            animation: bounce 2s infinite;
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(10px); }
+        }
+        .arrow-label {
+            background: #1a1a2e;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+        }
+
+        /* 流程图样式 */
+        .flowchart {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            padding: 20px;
+        }
+        .flow-node {
+            background: white;
+            border: 2px solid #667eea;
+            border-radius: 12px;
+            padding: 15px 20px;
+            text-align: center;
+            min-width: 140px;
+            box-shadow: 0 4px 10px rgba(102, 126, 234, 0.2);
+        }
+        .flow-node .step {
+            font-size: 0.75rem;
+            color: #667eea;
+            font-weight: bold;
+        }
+        .flow-node .content {
+            font-size: 0.9rem;
+            color: #333;
+            margin-top: 5px;
+        }
+        .flow-arrow {
+            color: #667eea;
+            font-size: 1.5rem;
+        }
+
+        /* API 表格样式 */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 500;
+        }
+        td {
+            padding: 15px;
+            border-bottom: 1px solid #eee;
+        }
+        tr:last-child td {
+            border-bottom: none;
+        }
+        tr:hover {
+            background: #f8f9fa;
+        }
+        .method {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            color: white;
+        }
+        .method-get {
+            background: #4caf50;
+        }
+        .method-post {
+            background: #2196f3;
+        }
+        .endpoint {
+            font-family: monospace;
+            color: #667eea;
+            font-weight: 500;
+        }
+
+        /* 代码结构样式 */
+        .file-tree {
+            background: #1a1a2e;
+            color: #e0e0e0;
+            padding: 20px;
+            border-radius: 12px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            line-height: 1.8;
+            overflow-x: auto;
+        }
+        .file-tree .folder {
+            color: #64b5f6;
+        }
+        .file-tree .file {
+            color: #81c784;
+        }
+        .file-tree .comment {
+            color: #9e9e9e;
+        }
+
+        /* 调用链详细说明 */
+        .call-chain {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        .call-step {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 15px 20px;
+            border-radius: 0 8px 8px 0;
+        }
+        .call-step .step-num {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 30px;
+            margin-right: 10px;
+            font-weight: bold;
+        }
+        .call-step .step-title {
+            font-weight: bold;
+            color: #1a1a2e;
+            font-size: 1.05rem;
+        }
+        .call-step .step-desc {
+            color: #666;
+            margin-top: 8px;
+            margin-left: 40px;
+        }
+        .call-step .step-code {
+            background: white;
+            padding: 10px 15px;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 0.85rem;
+            color: #d63384;
+            margin-top: 8px;
+            margin-left: 40px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .tab {
+            padding: 10px 20px;
+            border: 2px solid #667eea;
+            background: white;
+            color: #667eea;
+            border-radius: 8px 8px 0 0;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+        .tab.active {
+            background: #667eea;
+            color: white;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🐕 SnoutID 系统架构</h1>
+        <p class="subtitle">犬类鼻纹身份识别系统 - 架构图、API接口说明与调用流程图</p>
+
+        <!-- 标签页切换 -->
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab(event, 'arch')">🏗️ 系统架构</div>
+            <div class="tab" onclick="switchTab(event, 'flow')">📊 调用流程</div>
+            <div class="tab" onclick="switchTab(event, 'api')">🔌 API接口</div>
+            <div class="tab" onclick="switchTab(event, 'code')">📁 代码结构</div>
+        </div>
+
+        <!-- 系统架构图 -->
+        <div id="arch" class="tab-content active">
+            <div class="section">
+                <h2>整体架构</h2>
+                <div class="diagram-container">
+                    <div class="architecture-diagram">
+                        <div class="box box-frontend">
+                            <div class="title">🌐 前端页面</div>
+                            <div class="desc">HTML / CSS / JavaScript<br>用户交互界面</div>
+                        </div>
+                        <div class="arrow-down">⬇️</div>
+                        <div class="arrow-label">HTTP POST /api/compare-upload</div>
+                        <div class="box box-go">
+                            <div class="title">🚀 SnoutID API</div>
+                            <div class="desc">Go Fiber / main.go<br>路由处理 / 文件上传 / 中间层</div>
+                        </div>
+                        <div class="arrow-down">⬇️</div>
+                        <div class="arrow-label">HTTP POST /compare (转发请求)</div>
+                        <div class="box box-python">
+                            <div class="title">🐍 SnoutID 推理服务</div>
+                            <div class="desc">inference_server.py<br>Flask / 模型加载 / 特征提取</div>
+                        </div>
+                        <div class="arrow-down">⬇️</div>
+                        <div class="arrow-label">前向传播 Forward Pass</div>
+                        <div class="box box-model">
+                            <div class="title">🧠 深度学习模型</div>
+                            <div class="desc">ResNet50 / MobileNetV3<br>特征提取 + 余弦相似度比对</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>技术栈</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>层级</th>
+                            <th>技术</th>
+                            <th>说明</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>前端</td>
+                            <td>HTML5 / CSS3 / JavaScript</td>
+                            <td>原生实现，无需框架，轻量快速</td>
+                        </tr>
+                        <tr>
+                            <td>API 服务</td>
+                            <td>Go 1.26 + Fiber v2</td>
+                            <td>高性能 Web 框架，处理并发请求</td>
+                        </tr>
+                        <tr>
+                            <td>推理服务</td>
+                            <td>Python 3.12 + Flask</td>
+                            <td>轻量级微服务，封装 PyTorch 模型</td>
+                        </tr>
+                        <tr>
+                            <td>深度学习</td>
+                            <td>PyTorch 2.13 + CUDA 12.6</td>
+                            <td>GPU 加速推理，支持 ResNet50/MobileNet</td>
+                        </tr>
+                        <tr>
+                            <td>特征比对</td>
+                            <td>余弦相似度 Cosine Similarity</td>
+                            <td>L2 归一化后向量内积，高效计算</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 调用流程图 -->
+        <div id="flow" class="tab-content">
+            <div class="section">
+                <h2>图片比对调用流程</h2>
+                <div class="call-chain">
+                    <div class="call-step">
+                        <span class="step-num">1</span>
+                        <span class="step-title">用户在前端上传两张鼻纹图片</span>
+                        <div class="step-desc">用户访问 http://localhost:8001，通过拖拽或点击上传两张狗鼻纹图片</div>
+                        <div class="step-code">POST /api/compare-upload (multipart/form-data: image1, image2, model, threshold)</div>
+                    </div>
+
+                    <div class="call-step">
+                        <span class="step-num">2</span>
+                        <span class="step-title">Go Fiber API 接收请求</span>
+                        <div class="step-desc">compareUploadImages() 处理函数保存图片到临时目录，验证参数完整性</div>
+                        <div class="step-code">main.go → compareUploadImages() → 保存文件到 ./uploads/</div>
+                    </div>
+
+                    <div class="call-step">
+                        <span class="step-num">3</span>
+                        <span class="step-title">Go API 转发请求到 Python 推理服务</span>
+                        <div class="step-desc">callInference() 函数将参数编码为表单数据，发送 HTTP POST 请求</div>
+                        <div class="step-code">callInference("/compare", params) → POST http://localhost:8000/compare</div>
+                    </div>
+
+                    <div class="call-step">
+                        <span class="step-num">4</span>
+                        <span class="step-title">Python 服务解析请求并提取特征</span>
+                        <div class="step-desc">compare() 接口分别对两张图片调用 get_embedding() 提取特征向量</div>
+                        <div class="step-code">get_embedding(backbone, image_path) → 返回 512 维向量</div>
+                    </div>
+
+                    <div class="call-step">
+                        <span class="step-num">5</span>
+                        <span class="step-title">深度学习模型前向传播</span>
+                        <div class="step-desc">NosePrintBackbone 执行前向传播，经过 CNN 骨干网络提取高维特征</div>
+                        <div class="step-code">backbone(img_tensor) → embedding (512-dim, L2归一化)</div>
+                    </div>
+
+                    <div class="call-step">
+                        <span class="step-num">6</span>
+                        <span class="step-title">计算余弦相似度</span>
+                        <div class="step-desc">cosine_similarity() 函数计算两个特征向量的相似度分数</div>
+                        <div class="step-code">similarity = dot(emb1, emb2) / (|emb1| * |emb2|)</div>
+                    </div>
+
+                    <div class="call-step">
+                        <span class="step-num">7</span>
+                        <span class="step-title">阈值判定并返回结果</span>
+                        <div class="step-desc">将相似度与阈值(0.36)比较，返回 JSON 结果给 Go API，再返回给前端</div>
+                        <div class="step-code">is_same = similarity >= threshold → 返回 {similarity, is_same, ...}</div>
+                    </div>
+
+                    <div class="call-step">
+                        <span class="step-num">8</span>
+                        <span class="step-title">前端展示比对结果</span>
+                        <div class="step-desc">前端解析 JSON 响应，显示相似度分数、判定结果和可视化进度条</div>
+                        <div class="step-code">显示: similarity=0.9472, is_same=true, threshold=0.36</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>特征提取详细流程</h2>
+                <div class="flowchart">
+                    <div class="flow-node">
+                        <div class="step">Step 1</div>
+                        <div class="content">读取图片<br>PIL Image.open()</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-node">
+                        <div class="step">Step 2</div>
+                        <div class="content">预处理变换<br>Resize(224) + Normalize</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-node">
+                        <div class="step">Step 3</div>
+                        <div class="content">添加 Batch 维度<br>[3,224,224] → [1,3,224,224]</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-node">
+                        <div class="step">Step 4</div>
+                        <div class="content">GPU 前向传播<br>backbone(tensor)</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-node">
+                        <div class="step">Step 5</div>
+                        <div class="content">L2 归一化<br>emb / |emb|</div>
+                    </div>
+                    <div class="flow-arrow">→</div>
+                    <div class="flow-node">
+                        <div class="step">Step 6</div>
+                        <div class="content">返回特征向量<br>512 维 float list</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- API 接口文档 -->
+        <div id="api" class="tab-content">
+            <div class="section">
+                <h2>Go Fiber API 接口</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>方法</th>
+                            <th>端点</th>
+                            <th>说明</th>
+                            <th>请求格式</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><span class="method method-get">GET</span></td>
+                            <td><span class="endpoint">/api/health</span></td>
+                            <td>健康检查，检查服务状态</td>
+                            <td>无参数</td>
+                        </tr>
+                        <tr>
+                            <td><span class="method method-post">POST</span></td>
+                            <td><span class="endpoint">/api/embedding</span></td>
+                            <td>提取单张图片的特征向量</td>
+                            <td>form-data: image, model</td>
+                        </tr>
+                        <tr>
+                            <td><span class="method method-post">POST</span></td>
+                            <td><span class="endpoint">/api/compare</span></td>
+                            <td>通过路径比对两张图片</td>
+                            <td>JSON: {image_path1, image_path2, threshold, model}</td>
+                        </tr>
+                        <tr>
+                            <td><span class="method method-post">POST</span></td>
+                            <td><span class="endpoint">/api/compare-upload</span></td>
+                            <td>上传并比对两张图片</td>
+                            <td>form-data: image1, image2, threshold, model</td>
+                        </tr>
+                        <tr>
+                            <td><span class="method method-get">GET</span></td>
+                            <td><span class="endpoint">/api/config</span></td>
+                            <td>获取系统配置信息</td>
+                            <td>无参数</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="section">
+                <h2>Python 推理服务 API</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>方法</th>
+                            <th>端点</th>
+                            <th>说明</th>
+                            <th>请求参数</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><span class="method method-get">GET</span></td>
+                            <td><span class="endpoint">/health</span></td>
+                            <td>健康检查，返回设备和模型信息</td>
+                            <td>无</td>
+                        </tr>
+                        <tr>
+                            <td><span class="method method-post">POST</span></td>
+                            <td><span class="endpoint">/embedding</span></td>
+                            <td>提取特征向量</td>
+                            <td>image_path, model</td>
+                        </tr>
+                        <tr>
+                            <td><span class="method method-post">POST</span></td>
+                            <td><span class="endpoint">/compare</span></td>
+                            <td>比对两张图片</td>
+                            <td>image_path1, image_path2, threshold, model</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="section">
+                <h2>响应格式示例</h2>
+                <div style="background:#1a1a2e;color:#e0e0e0;padding:20px;border-radius:12px;font-family:monospace;">
+                    <div style="color:#64b5f6;margin-bottom:10px;">// POST /api/compare-upload 响应</div>
+                    <div>{</div>
+                    <div style="margin-left:20px;">"similarity": 0.9472,        // 相似度 [-1, 1]</div>
+                    <div style="margin-left:20px;">"threshold": 0.36,           // 判定阈值</div>
+                    <div style="margin-left:20px;">"is_same": true,             // 判定结果</div>
+                    <div style="margin-left:20px;">"model": "resnet50",         // 使用的模型</div>
+                    <div style="margin-left:20px;">"embedding_dim": 512        // 特征维度</div>
+                    <div>}</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 代码结构 -->
+        <div id="code" class="tab-content">
+            <div class="section">
+                <h2>项目目录结构</h2>
+                <div class="file-tree">
+                    <div><span class="folder">go-backend/</span></div>
+                    <div style="margin-left:20px;"><span class="file">├── main.go</span>              <span class="comment"># Go Fiber API 服务主程序</span></div>
+                    <div style="margin-left:20px;"><span class="file">├── inference_server.py</span>   <span class="comment"># Python 推理微服务</span></div>
+                    <div style="margin-left:20px;"><span class="file">├── server.exe</span>             <span class="comment"># 编译后的 Go 可执行文件</span></div>
+                    <div style="margin-left:20px;"><span class="file">├── start.bat</span>              <span class="comment"># Windows 一键启动脚本</span></div>
+                    <div style="margin-left:20px;"><span class="file">├── go.mod / go.sum</span>        <span class="comment"># Go 模块依赖</span></div>
+                    <div style="margin-left:20px;"><span class="file">├── requirements.txt</span>       <span class="comment"># Python 依赖列表</span></div>
+                    <div style="margin-left:20px;"><span class="folder">├── models/</span></div>
+                    <div style="margin-left:40px;"><span class="file">├── resnet50.onnx</span>        <span class="comment"># ONNX 格式模型</span></div>
+                    <div style="margin-left:40px;"><span class="file">└── mobilenet.onnx</span>       <span class="comment"># ONNX 格式模型</span></div>
+                    <div style="margin-left:20px;"><span class="folder">├── public/</span></div>
+                    <div style="margin-left:40px;"><span class="file">├── index.html</span>           <span class="comment"># 前端测试页面</span></div>
+                    <div style="margin-left:40px;"><span class="file">└── architecture.html</span>    <span class="comment"># 本文档</span></div>
+                    <div style="margin-left:20px;"><span class="folder">└── uploads/</span>            <span class="comment"># 临时上传文件目录（自动创建）</span></div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>核心函数调用关系</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>文件</th>
+                            <th>函数</th>
+                            <th>功能</th>
+                            <th>调用关系</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>main.go</td>
+                            <td>main()</td>
+                            <td>服务入口</td>
+                            <td>→ 注册路由</td>
+                        </tr>
+                        <tr>
+                            <td>main.go</td>
+                            <td>compareUploadImages()</td>
+                            <td>处理上传比对</td>
+                            <td>→ callInference("/compare", params)</td>
+                        </tr>
+                        <tr>
+                            <td>main.go</td>
+                            <td>callInference()</td>
+                            <td>转发请求</td>
+                            <td>→ HTTP POST → inference_server</td>
+                        </tr>
+                        <tr>
+                            <td>inference_server.py</td>
+                            <td>compare()</td>
+                            <td>比对接口</td>
+                            <td>→ get_embedding() × 2 → cosine_similarity()</td>
+                        </tr>
+                        <tr>
+                            <td>inference_server.py</td>
+                            <td>get_embedding()</td>
+                            <td>特征提取</td>
+                            <td>→ backbone(img) → L2归一化</td>
+                        </tr>
+                        <tr>
+                            <td>inference_server.py</td>
+                            <td>cosine_similarity()</td>
+                            <td>相似度计算</td>
+                            <td>→ dot(emb1, emb2) / (|emb1|*|emb2|)</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="section">
+                <h2>启动与调试</h2>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>步骤</th>
+                            <th>命令</th>
+                            <th>说明</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>1</td>
+                            <td><code>cd go-backend</code></td>
+                            <td>进入项目目录</td>
+                        </tr>
+                        <tr>
+                            <td>2</td>
+                            <td><code>python inference_server.py --port 8000</code></td>
+                            <td>启动 Python 推理服务（终端1）</td>
+                        </tr>
+                        <tr>
+                            <td>3</td>
+                            <td><code>go run main.go</code> 或 <code>server.exe</code></td>
+                            <td>启动 Go API 服务（终端2）</td>
+                        </tr>
+                        <tr>
+                            <td>4</td>
+                            <td>访问 http://localhost:8001</td>
+                            <td>打开前端页面进行测试</td>
+                        </tr>
+                        <tr>
+                            <td>调试</td>
+                            <td><code>curl http://localhost:8001/api/health</code></td>
+                            <td>检查服务状态</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function switchTab(event, tabId) {
+            // 隐藏所有标签页内容
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+
+            // 显示选中的标签页
+            document.getElementById(tabId).classList.add('active');
+            event.target.classList.add('active');
+        }
+    </script>
+</body>
+</html>
